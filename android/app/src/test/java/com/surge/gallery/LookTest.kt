@@ -910,23 +910,24 @@ abstract class Looks {
         if (!src.exists()) return
         start(theme)
         val u = m.updates
-        val news = com.surge.gallery.data.News("1.0.23", 23_055_383, "0".repeat(64), listOf("A first new thing that takes a little more room than one line has.", "Something else works better now."), 7)
-        fun state(s: com.surge.gallery.data.Updates.State, k: com.surge.gallery.data.Renewal = com.surge.gallery.data.Renewal(key = "x", shut = true, ends = "2028-01-02"), part: Float = 0f) = ui { u.pretend(s, k, part) }
+        val news = com.surge.gallery.data.News("1.0.30", 23_055_383, "0".repeat(64), listOf("A first new thing that takes a little more room than one line has.", "Something else works better now."))
+        fun state(s: com.surge.gallery.data.Updates.State, part: Float = 0f) = ui { u.pretend(s, com.surge.gallery.data.Renewal(), part) }
         ui { m.tab = 3; m.open(com.surge.gallery.ui.Page.Settings()) }; settle(20)
         state(com.surge.gallery.data.Updates.State.Ready(news))
         rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).let { l -> l[l.fetchSemanticsNodes().size - 1].performScrollToNode(androidx.compose.ui.test.hasText("About").and(androidx.compose.ui.test.hasClickAction())) }
-        rule.onNodeWithText("Gallery 1.0.23 is ready to install").assertExists()
+        rule.onNodeWithText("Gallery 1.0.30 is ready to install").assertExists()
         shot("${n}1", 20)
         ui { m.open(com.surge.gallery.ui.Page.Setting(com.surge.gallery.ui.Setting.UPDATES)) }
         shot("${n}2", 30)
         rule.onNodeWithText("Update").performClick(); settle(10)
         assertTrue(m.sheet is com.surge.gallery.ui.Sheet.Renew); shot("${n}3", 20); ui { m.sheet = null }
-        state(com.surge.gallery.data.Updates.State.Loading(news), part = .42f); rule.onNodeWithText("Downloading Gallery 1.0.23… 42%").assertExists(); shot("${n}4", 20)
-        state(com.surge.gallery.data.Updates.State.None, com.surge.gallery.data.Renewal()); rule.onNodeWithText("Check").assertExists(); rule.onNodeWithText("Key for GitHub").assertDoesNotExist(); shot("${n}0", 20)
-        state(com.surge.gallery.data.Updates.State.None, com.surge.gallery.data.Renewal(shut = true)); rule.onNodeWithText("Set up").assertExists(); shot("${n}5", 20)
-        rule.onNodeWithText("Set up").performClick(); settle(20); shot("${n}6", 20)
-        ui { m.back() }; settle(10)
-        state(com.surge.gallery.data.Updates.State.None); rule.onNodeWithText("Check").assertExists(); rule.onNodeWithText("Works until January 2, 2028").assertExists(); shot("${n}7", 20)
+        state(com.surge.gallery.data.Updates.State.Loading(news), part = .42f); rule.onNodeWithText("Downloading Gallery 1.0.30… 42%").assertExists(); shot("${n}4", 20)
+        state(com.surge.gallery.data.Updates.State.None); rule.onNodeWithText("Check").assertExists(); assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasText("key", substring = true, ignoreCase = true)).fetchSemanticsNodes().isEmpty()); shot("${n}0", 20)
+        // the page isn't public: said right there, after a touch on Check
+        val s = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0).apply { createContext("/") { x -> x.sendResponseHeaders(404, -1); x.close() }; start() }
+        com.surge.gallery.data.Updates.page = "http://127.0.0.1:${s.address.port}/x"
+        try { rule.onNodeWithText("Check").performClick(); repeat(60) { if (rule.onAllNodes(androidx.compose.ui.test.hasText("isn’t public yet", substring = true)).fetchSemanticsNodes().isEmpty()) settle(2) }; rule.onNodeWithText("Gallery’s page on GitHub isn’t public yet.").assertExists(); shot("${n}5", 20) }
+        finally { s.stop(0); com.surge.gallery.data.Updates.page = "https://github.com/" + com.surge.gallery.data.Updates.REPO }
         state(com.surge.gallery.data.Updates.State.Ready(news)); ui { while (m.pages.isNotEmpty()) m.pages.removeAt(0); m.nextHint(); m.tab = 0 }; settle(20)
         shot("${n}8", 30)
         rule.onNodeWithText(m.hint).performClick(); settle(10)
@@ -946,6 +947,9 @@ abstract class Looks {
             val b = rule.onNodeWithText(t).fetchSemanticsNode().boundsInRoot
             assertTrue("$t: $b", b.height > 20 && b.top > 0 && b.bottom < all.bottom && b.left >= 0 && b.right <= all.right)
         }
+        // the page of Gallery itself, not the one of its creator
+        rule.onNodeWithText("GitHub").performClick()
+        org.junit.Assert.assertEquals("https://github.com/dilshan21jan2k/Gallery", org.robolectric.Shadows.shadowOf(rule.activity).nextStartedActivity.dataString)
         // nothing to scroll, but on a small phone
         if (n == "ab1") rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()
             .last().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].let { org.junit.Assert.assertEquals(0f, it.maxValue()) }

@@ -40,18 +40,15 @@ import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowNetworkInfo
 import org.robolectric.shadows.ShadowToast
 
-/** GitHub as far as Gallery needs it: a private page with releases. Files come from another server, as they do there. */
+/** GitHub as far as Gallery needs it: a page with releases that everybody can read. Files come from another server, as they do there. */
 private class FakeHub {
     class Hit(val path: String, val head: Map<String, String>)
     val hits = CopyOnWriteArrayList<Hit>()
     /** What was asked of the other server. */
     val files = CopyOnWriteArrayList<Hit>()
-    /** The keys that open the page, and one that GitHub knows but that opens something else. */
-    val good = "github_pat_" + "A1b2C3d4E5f6G7h8I9j0K1_" + "x".repeat(59)
-    val other = "github_pat_" + "Z".repeat(82)
-    /** Knows the page, but may not read what is on it. */
-    val blind = "github_pat_" + "Y".repeat(82)
-    var open = false
+    /** Everybody can see the page. */
+    var open = true
+    /** The version that is published. */
     var release: String? = null
     var news = ""
     var apk = ByteArray(0)
@@ -71,20 +68,13 @@ private class FakeHub {
     }
     private val hub = serve { x ->
         val h = hit(x); hits += h
-        val key = h.head["authorization"]?.removePrefix("Bearer ")
-        fun say(code: Int, text: String = "{}") { x.sendResponseHeaders(code, text.length.toLong()); x.responseBody.use { it.write(text.toByteArray()) } }
+        fun to(what: String) { x.responseHeaders.add("Location", "http://localhost:${store.address.port}/$what?sig=1"); x.sendResponseHeaders(302, -1) }
         val f = fails(x)
-        if (key == good) x.responseHeaders.add("GitHub-Authentication-Token-Expiration", "2028-01-02 10:11:12 UTC")
         when {
-            f != null -> say(f)
-            key != null && key !in setOf(good, other, blind) -> say(401)
-            !open && (key == null || key == other) -> say(404)
-            h.path == HOME -> say(200)
-            key == blind -> say(403)
-            h.path == "$HOME/releases/latest" -> release?.let { say(200, it) } ?: say(404)
-            h.path == "$HOME/releases?per_page=1" -> say(200, "[]")
-            h.path.startsWith("$HOME/releases/assets/") && h.head["accept"] == "application/octet-stream" -> { x.responseHeaders.add("Location", "http://localhost:${store.address.port}/" + (if (h.path.endsWith("/71")) "news" else "apk") + "?sig=1"); x.sendResponseHeaders(302, -1) }
-            else -> say(404)
+            f != null -> x.sendResponseHeaders(f, -1)
+            open && release != null && h.path == "$HOME/releases/latest/download/updates.json" -> to("news")
+            open && h.path == "$HOME/releases/download/$release/Gallery.apk" -> to("apk")
+            else -> x.sendResponseHeaders(404, -1)
         }
     }
     val base = "http://127.0.0.1:${hub.address.port}"
@@ -93,10 +83,10 @@ private class FakeHub {
     fun offer(version: String, body: ByteArray, sha: String = sha(body), size: Long = body.size.toLong()) {
         apk = body
         news = """{"version":"$version","size":$size,"sha256":"$sha","notes":["One thing"," Another "],"more":1}"""
-        release = """{"tag_name":"$version","assets":[{"name":"Gallery.apk","id":72,"size":1},{"name":"updates.json","id":71}]}"""
+        release = version
     }
 
-    companion object { const val HOME = "/repos/dilshan21jan2k/Gallery" }
+    companion object { const val HOME = "/dilshan21jan2k/Gallery" }
 }
 
 private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
@@ -114,13 +104,12 @@ class UpdatesTest {
 
     @Before fun up() {
         Chest.make = { object : Chest { override fun close(b: ByteArray) = b.reversedArray(); override fun open(b: ByteArray) = b.reversedArray() } }
-        Updates.api = hub.base; Updates.current = "1.0.29"; Updates.start = { _, f -> started += f.readBytes() }; Updates.mayInstall = { true }; Updates.pause = 30; Updates.patience = 5 * 60_000; Updates.byItself = true
+        Updates.page = hub.base + FakeHub.HOME; Updates.current = "1.0.29"; Updates.start = { _, f -> started += f.readBytes() }; Updates.mayInstall = { true }; Updates.pause = 30; Updates.patience = 5 * 60_000; Updates.byItself = true
         line(true)
         hub.offer("1.0.30", apk)
         again()
-        u.set { it.copy(key = java.util.Base64.getEncoder().encodeToString(hub.good.toByteArray().reversedArray())) }
     }
-    @After fun down() { hub.close(); Updates.api = "https://api.github.com"; Updates.current = BuildConfig.VERSION_NAME; Updates.start = Installer::start; Updates.mayInstall = Installer::allowed; Updates.pause = 5_000; Updates.patience = 5 * 60_000 }
+    @After fun down() { hub.close(); Updates.page = "https://github.com/dilshan21jan2k/Gallery"; Updates.current = BuildConfig.VERSION_NAME; Updates.start = Installer::start; Updates.mayInstall = Installer::allowed; Updates.pause = 5_000; Updates.patience = 5 * 60_000 }
 
     /** Gallery is started anew. */
     private fun again() { u = Updates(app, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
@@ -142,47 +131,35 @@ class UpdatesTest {
         assertFalse(run { u.install() })
     }
 
-    /** The key goes to GitHub with every question, and never to the server the files come from. It is never written down as it is. */
-    @Test fun keyStaysWithGitHub() {
+    /** Nobody signs in: two open addresses are read, and nothing about the user goes along. */
+    @Test fun openToEverybody() {
+        assertEquals("https://github.com/" + Updates.REPO, "https://github.com" + FakeHub.HOME)
         run { u.look() }; assertTrue(ready())
-        // without a key first, then with it
-        val keys = hub.hits.map { it.head["authorization"] }; assertEquals(listOf(null, "Bearer " + hub.good), keys.distinct()); assertTrue(keys.size >= 5 && keys.last() != null)
-        assertEquals(2, hub.files.size); assertTrue(hub.files.none { "authorization" in it.head || it.head.values.any { v -> hub.good in v } })
-        u.forget(); assertNull(run { u.unlock(" ${hub.good}\n") })
-        assertEquals("2028-01-02", u.kept.ends); assertFalse(u.locked)
-        app.dataDir.walkTopDown().filter { it.isFile && it.length() < 100_000 }.forEach { assertFalse(it.path, hub.good in it.readText()) }
-        again(); hub.hits.clear(); u.set { it.copy(news = null) }; run { u.look() }
-        assertEquals("Bearer " + hub.good, hub.hits.last().head["authorization"])
+        assertEquals(listOf("${FakeHub.HOME}/releases/latest/download/updates.json", "${FakeHub.HOME}/releases/download/1.0.30/Gallery.apk"), hub.hits.map { it.path })
+        for (h in hub.hits + hub.files) assertEquals(setOf("host", "connection", "accept-encoding", "user-agent"), h.head.keys - "range")
     }
 
-    @Test fun onlyTheRightKey() {
-        // nobody speaks of a key until GitHub wants one
-        u.set { it.copy(key = "") }; assertFalse(u.locked)
-        assertEquals(Why.SHUT, why { u.look() })
-        assertNull("no key was ever there", u.kept.snag); assertTrue(u.locked)
-        for (t in listOf("", "hello", "github_pat_short", "x" + hub.good, hub.good + " " + hub.good)) { hub.hits.clear(); assertTrue(t, run { u.unlock(t) }!!.startsWith("No key was copied")); assertTrue(hub.hits.isEmpty()) }
-        assertTrue(run { u.unlock("ghp_" + "a".repeat(36)) }!!.contains("old kind")); assertTrue(hub.hits.isEmpty())
-        assertEquals(Why.WRONG.text, run { u.unlock(hub.other) })
-        assertEquals(Why.WRONG.text, run { u.unlock(hub.blind) })
-        assertTrue(run { u.unlock("github_pat_" + "B".repeat(82)) }!!.contains("doesn’t know"))
-        assertTrue(u.locked)
-        // it opens the page, and there is something new right away
-        assertNull(run { u.unlock(hub.good) }); assertTrue(ready())
-        // a key that stops working is told, and a new one puts that right
-        hub.fails = { x -> if (x.requestHeaders.containsKey("Authorization")) 401 else null }; u.set { it.copy(news = null) }; again()
-        assertEquals(Why.OLD, why { u.look() }); assertEquals(Why.OLD, u.kept.snag); assertTrue(u.word()!!.contains("make a new one"))
-        hub.fails = { null }; assertNull(run { u.unlock(hub.good) }); assertNull(u.kept.snag)
+    /** As long as the page isn't public there is nothing to be had, and that is all there is to say. As soon as it is, it works. */
+    @Test fun notPublicYet() {
+        hub.open = false; assertEquals(Why.SHUT, why { u.look() }); assertEquals(State.None, u.state); assertNull(u.word()); assertTrue("it looks again", u.due())
+        hub.open = true; assertTrue(run { u.look() }); assertTrue(ready())
     }
 
-    /** Should the page become public one day, no key is needed. */
-    @Test fun publicPage() { assertTrue(u.keyed); hub.open = true; assertTrue(run { u.look() }); assertTrue(ready()); assertTrue(hub.hits.none { "authorization" in it.head }); assertFalse(u.locked || u.keyed || u.kept.shut) }
+    /** What 1.0.22 has left behind, with a key for GitHub: it is read, and the key is gone with the first change. */
+    @Test fun fromTheOneBefore() {
+        val f = File(app.filesDir, "updates.json")
+        f.writeText("""{"auto":false,"looked":5,"news":{"version":"1.0.30","size":3000000,"sha256":"${sha(apk)}","asset":7},"key":"c2VjcmV0","ends":"2028-01-02","shut":true,"snag":"OLD"}""")
+        again(); assertFalse(u.kept.auto); assertTrue(u.state is State.Found)
+        u.set { it.copy(auto = true) }; assertFalse(f.readText(), "c2VjcmV0" in f.readText() || "snag" in f.readText())
+        u.load(); assertTrue(ready())
+    }
 
     @Test fun nothingNew() {
         for (v in listOf("1.0.29", "1.0.28", "0.9")) { hub.offer(v, apk); assertFalse(v, run { u.look() }); assertEquals(State.None, u.state) }
         for ((a, b) in listOf("1.0.30" to "1.0.9", "1.1" to "1.0.99", "2.0" to "1.9.9")) { assertTrue(Updates.newer(a, b)); assertFalse(Updates.newer(b, a)) }
         assertFalse(Updates.newer("1.0", "1.0.0"))
         // nothing is published yet
-        hub.release = null; assertFalse(run { u.look() }); assertEquals(State.None, u.state)
+        hub.release = null; assertEquals(Why.SHUT, why { u.look() }); assertEquals(State.None, u.state)
         // once a day is enough
         assertFalse(u.due()); assertTrue(u.due(System.currentTimeMillis() + 25 * 3_600_000L))
     }
@@ -192,12 +169,10 @@ class UpdatesTest {
         val odd = listOf<() -> Unit>(
             { hub.offer("1.0.30", apk, sha = "abc") }, { hub.offer("1.0.30", apk, size = 0) }, { hub.offer("1.0.30", apk, size = 9_000_000_000) }, { hub.offer("1.0.30/../x", apk) },
             { hub.offer("1.0.30", apk); hub.news = "<html>" }, { hub.news = "{}" }, { hub.news = " ".repeat(3_000_000) },
-            { hub.offer("1.0.30", apk); hub.release = "<html>" }, { hub.release = """{"assets":[]}""" }, { hub.release = """{"assets":[{"name":"updates.json","id":71}]}""" }, { hub.release = """{"assets":[{"name":"updates.json","id":"../x"},{"name":"Gallery.apk","id":72}]}""" },
         )
         for ((i, b) in odd.withIndex()) { b(); assertEquals("$i", Why.ODD, why { u.look() }); assertEquals("$i", State.None, u.state) }
         hub.offer("1.0.30", apk)
-        for ((c, w) in listOf(500 to Why.LINE, 429 to Why.PAUSE, 418 to Why.ODD)) { hub.fails = { c }; assertEquals("$c", w, why { u.look() }); assertEquals(State.None, u.state) }
-        hub.fails = { x -> x.responseHeaders.add("X-RateLimit-Remaining", "0"); 403 }; assertEquals(Why.PAUSE, why { u.look() })
+        for ((c, w) in listOf(500 to Why.LINE, 429 to Why.PAUSE, 403 to Why.PAUSE, 404 to Why.SHUT, 418 to Why.ODD)) { hub.fails = { c }; assertEquals("$c", w, why { u.look() }); assertEquals(State.None, u.state) }
         hub.close(); assertEquals(Why.LINE, why { u.look() })
         assertTrue(started.isEmpty()); assertTrue(folder.listFiles().orEmpty().isEmpty())
     }
@@ -239,9 +214,10 @@ class UpdatesTest {
     @Test fun looksByItself() {
         line(null); u.onShown(); wait(300) { false }; assertTrue(hub.hits.isEmpty())
         line(false); u.onShown(); assertTrue(wait { u.state is State.Found }); wait(300) { false }; assertTrue(hub.files.none { it.path.startsWith("/apk") })
-        val n = hub.hits.count { it.path.endsWith("/latest") }
+        fun looks() = hub.hits.count { it.path.endsWith("/updates.json") }
+        val n = looks()
         line(true); u.onShown(); assertTrue(ready()); u.onShown(); wait(300) { false }
-        assertEquals("without a key and with it", 2, n); assertEquals(2, hub.hits.count { it.path.endsWith("/latest") })
+        assertEquals(1, n); assertEquals(1, looks())
     }
 
     /** Gallery was closed with an update waiting; and what is left after it was installed. */
@@ -253,7 +229,6 @@ class UpdatesTest {
         again(); assertFalse(u.arrived); assertTrue(u.state is State.Ready)
         run { u.install() }; Updates.current = "1.0.30"
         again(); assertTrue(u.arrived); assertEquals(State.None, u.state); assertTrue(folder.listFiles().orEmpty().isEmpty()); assertEquals(listOf("One thing", "Another"), u.notes)
-        assertFalse("the key stays", u.locked)
         again(); assertFalse("only once", u.arrived)
     }
 
@@ -275,7 +250,7 @@ class UpdatesTest {
     }
 
     /** The updates of the app itself, which get Android's answers. */
-    private fun mine() { u = (app as App).model.updates; u.set { it.copy(key = java.util.Base64.getEncoder().encodeToString(hub.good.toByteArray().reversedArray())) } }
+    private fun mine() { u = (app as App).model.updates }
     private fun answer(status: Int, more: Intent.() -> Unit = {}) = Installed().onReceive(app, Intent().putExtra(PackageInstaller.EXTRA_STATUS, status).apply(more))
 
     @Test @Config(application = App::class) fun whatAndroidAnswers() {

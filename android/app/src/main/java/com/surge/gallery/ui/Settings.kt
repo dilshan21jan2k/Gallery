@@ -131,7 +131,7 @@ private val found = listOf(
     "App lock" to Setting.PRIVACY, "Fingerprint and PIN" to Setting.PRIVACY, "Private" to Setting.PRIVACY, "Remove location when sharing" to Setting.PRIVACY,
     "Free space" to Setting.STORAGE, "Trash" to Setting.STORAGE, "Similar shots" to Setting.STORAGE, "Small pictures" to Setting.STORAGE,
     "Backup" to Setting.BACKUP, "Back up now" to Setting.BACKUP, "Restore photos and people" to Setting.BACKUP, "Back up albums" to Setting.BACKUP, "How often to back up" to Setting.BACKUP, "Time of the backup" to Setting.BACKUP, "Sync deletions" to Setting.BACKUP, "Google Drive" to Setting.BACKUP, "Backup password" to Setting.BACKUP,
-    "Check for updates" to Setting.UPDATES, "Download updates automatically" to Setting.UPDATES, "What’s new" to Setting.UPDATES, "Key for GitHub" to Setting.UPDATES, "Report a problem" to Setting.ABOUT, "Suggest an idea" to Setting.ABOUT,
+    "Check for updates" to Setting.UPDATES, "Download updates automatically" to Setting.UPDATES, "What’s new" to Setting.UPDATES, "Report a problem" to Setting.ABOUT, "Suggest an idea" to Setting.ABOUT,
     "Version" to Setting.ABOUT, "Licenses" to Setting.ABOUT, "Creator" to Setting.ABOUT,
 )
 
@@ -477,6 +477,7 @@ private const val PROFILE = "https://github.com/dilshan21jan2k"
 private fun About(back: () -> Unit) {
     var creator by remember { mutableStateOf(false) }
     var window by remember { mutableStateOf("") }
+    val ctx = LocalContext.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // short screens put the title in the top bar, so everything still fits
         val tight = maxHeight < 700.dp
@@ -495,8 +496,7 @@ private fun About(back: () -> Unit) {
                         Column(Modifier.padding(bottom = pad.calculateBottomPadding() + 16.dp)) {
                             Spacer(Modifier.height(10.dp))
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(3.dp)) {
-                                // the app has no public page yet: the tile is shown, but does nothing
-                                Tile(painterResource(R.drawable.ic_github), "GitHub", tileShape(0), Modifier.weight(1f), tight, null)
+                                Tile(painterResource(R.drawable.ic_github), "GitHub", tileShape(0), Modifier.weight(1f), tight) { visit(ctx, "https://github.com/${com.surge.gallery.data.Updates.REPO}") }
                                 Tile(rememberVectorPainter(Ic.Shield.filled), "Privacy", tileShape(1), Modifier.weight(1f), tight) { window = "Privacy" }
                                 Tile(rememberVectorPainter(Ic.Code.filled), "Licenses", tileShape(2), Modifier.weight(1f), tight) { window = "Licenses" }
                             }
@@ -598,9 +598,9 @@ private fun Chip(text: String, strong: Boolean = false) = Surface(shape = Circle
 private fun tileShape(i: Int) = (if (i == 0) 26.dp else 8.dp).let { a -> (if (i == 2) 26.dp else 8.dp).let { b -> RoundedCornerShape(a, b, b, a) } }
 
 @Composable
-private fun Tile(icon: Painter, label: String, shape: Shape, modifier: Modifier, tight: Boolean, click: (() -> Unit)?) {
+private fun Tile(icon: Painter, label: String, shape: Shape, modifier: Modifier, tight: Boolean, click: () -> Unit) {
     Column(
-        modifier.fillMaxHeight().clip(shape).background(scheme.surfaceContainerHigh).then(if (click != null) Modifier.clickable(onClick = click) else Modifier)
+        modifier.fillMaxHeight().clip(shape).background(scheme.surfaceContainerHigh).clickable(onClick = click)
             .padding(vertical = if (tight) 12.dp else 18.dp, horizontal = 8.dp), Arrangement.Center, Alignment.CenterHorizontally
     ) {
         Icon(icon, null, Modifier.size(28.dp), scheme.onSurface)

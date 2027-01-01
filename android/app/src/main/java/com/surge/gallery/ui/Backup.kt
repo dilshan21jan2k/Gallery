@@ -1,11 +1,6 @@
 package com.surge.gallery.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
@@ -67,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -75,7 +69,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,7 +83,6 @@ import com.surge.gallery.data.Rolls
 import com.surge.gallery.data.Safe
 import com.surge.gallery.data.albumName
 import com.surge.gallery.data.line
-import java.security.MessageDigest
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -542,27 +534,5 @@ private fun Fact(value: String, what: String, shape: RoundedCornerShape, modifie
     Column(modifier.background(scheme.surfaceContainerHighest, shape).padding(vertical = 8.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, color = scheme.onSurface, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight(600), maxLines = 1)
         Text(what, color = scheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 1)
-    }
-}
-
-/* ---------- steps elsewhere ---------- */
-
-@Composable
-fun Go(m: Model, url: String) {
-    val ctx = LocalContext.current
-    FilledTonalButton({ m.web(ctx, url) }, Modifier.padding(top = 12.dp).heightIn(min = 48.dp)) { Text("Open the page"); Spacer(Modifier.width(8.dp)); Sym(Ic.OpenInNew, size = 18.dp) }
-}
-
-/** One step of what has to be done elsewhere. */
-@Composable
-fun Step(n: Int, title: String, text: String, more: @Composable () -> Unit) {
-    Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().background(scheme.surfaceContainer, RoundedCornerShape(28.dp)).padding(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).background(scheme.primary, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) { Text("$n", color = scheme.onPrimary, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight(700)) }
-            Spacer(Modifier.width(14.dp))
-            Text(title, color = scheme.onSurface, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight(600))
-        }
-        Text(text, Modifier.padding(top = 10.dp, bottom = 4.dp), scheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 21.sp)
-        more()
     }
 }

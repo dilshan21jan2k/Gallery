@@ -1,8 +1,6 @@
 package com.surge.gallery.ui
 
-import android.content.ClipboardManager
 import android.content.Context
-import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,9 +37,6 @@ import com.surge.gallery.Model
 import com.surge.gallery.data.News
 import com.surge.gallery.data.Updates
 import com.surge.gallery.data.Updates.State
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -54,33 +49,16 @@ fun updatesLine(m: Model): String {
         is State.Ready -> "Gallery ${s.news.version} is ready to install"
         is State.Found -> "Gallery ${s.news.version} is available"
         is State.Loading -> "Gallery ${s.news.version} is being downloaded"
-        else -> if (u.kept.snag != null) "The key for GitHub doesn’t work any more" else Setting.UPDATES.summary
+        else -> Setting.UPDATES.summary
     }
 }
 
-/** "January 2, 2028" for "2028-01-02" */
-private fun dayText(day: String): String? = runCatching { LocalDate.parse(day).format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMMdyyyy"))) }.getOrNull()
-
-/** Settings, Updates: the same page as in Surge, and the key that the private page on GitHub asks for. */
+/** Settings, Updates: the same page as in Surge. */
 fun LazyListScope.updates(m: Model) {
     val u = m.updates
     item { Section("New versions") }
-    // the key is only spoken of when GitHub wants one
-    val n = if (u.kept.shut || u.keyed) 3 else 2
-    item { VersionRow(m, n) }
-    item { Toggle(Ic.CloudDownload, "Download updates automatically", "In the background, but not on mobile data. You choose when to install.", u.kept.auto, 1, n) { on -> u.set { it.copy(auto = on) } } }
-    if (n == 3) item {
-        val k = u.kept
-        Entry(
-            Ic.Key, "Key for GitHub",
-            when {
-                k.snag != null -> k.snag.text
-                u.locked -> "Needed once, as Gallery’s page on GitHub is private"
-                else -> dayText(k.ends)?.let { "Works until $it" } ?: "Saved on this phone"
-            },
-            2, 3, click = { m.open(Page.Key()) }
-        )
-    }
+    item { VersionRow(m) }
+    item { Toggle(Ic.CloudDownload, "Download updates automatically", "In the background, but not on mobile data. You choose when to install.", u.kept.auto, 1, 2) { on -> u.set { it.copy(auto = on) } } }
     val new = when (val s = u.state) { is State.Found -> s.news; is State.Loading -> s.news; is State.Ready -> s.news; is State.Going -> s.news; else -> null }
     val notes = new?.notes ?: u.notes
     if (notes.isNotEmpty()) {
@@ -90,7 +68,7 @@ fun LazyListScope.updates(m: Model) {
 }
 
 @Composable
-private fun VersionRow(m: Model, n: Int) {
+private fun VersionRow(m: Model) {
     val ctx = LocalContext.current
     val u = m.updates
     var result by remember { mutableStateOf<String?>(null) }
@@ -98,17 +76,17 @@ private fun VersionRow(m: Model, n: Int) {
     Entry(
         Ic.SystemUpdateAlt, "Gallery ${Updates.current}",
         when (s) {
-            State.None -> result ?: "You get new versions from Gallery’s page on GitHub."
+            State.None -> result ?: "Touch Check to look for a new version."
             State.Looking -> "Looking for a newer version…"
             is State.Found -> if (s.missed) "Gallery ${s.news.version} couldn’t be downloaded. Try again later." else "Gallery ${s.news.version} is available (${bytes(ctx, s.news.size)})."
             is State.Loading -> "Downloading Gallery ${s.news.version}… ${(u.share * 100).toInt()}%"
             is State.Ready -> "Gallery ${s.news.version} is ready to install."
             is State.Going -> "Installing Gallery ${s.news.version}…"
         },
-        0, n
+        0, 2
     ) {
         when (s) {
-            State.None -> if (u.locked || u.kept.snag != null) Small("Set up") { m.open(Page.Key()) } else Small("Check") {
+            State.None -> Small("Check") {
                 m.scope.launch {
                     result = null
                     result = try { if (u.look()) null else "This is the newest version." } catch (e: CancellationException) { throw e } catch (e: Updates.Trouble) { e.why.text }
@@ -155,37 +133,4 @@ fun RenewDialog(m: Model, n: News) {
         },
         dismissButton = { TextButton(later) { Text("Later") } }, containerColor = scheme.surface
     )
-}
-
-/** What has to be done once at GitHub. The key is never shown or typed: it is copied there and taken from the clipboard here. */
-@Composable
-fun KeyPage(m: Model, p: Page.Key) = Big("Key for GitHub", p::leave) {
-    val u = m.updates
-    item {
-        Text(
-            "Gallery’s page on GitHub is private. With this key Gallery can read that page and nothing else. It is saved encrypted on this phone only. Don’t send it to anybody.",
-            Modifier.padding(start = 8.dp, end = 8.dp, bottom = 18.dp), scheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 21.sp
-        )
-    }
-    item { Step(1, "Make the key", "Sign in to GitHub if it asks you to. Almost everything is filled in already. Under Repository access, choose “Only select repositories”, then Gallery. At the bottom, touch Generate token, twice.") { Go(m, Updates.MAKE) } }
-    item {
-        val ctx = LocalContext.current
-        Step(2, "Bring it here", "GitHub shows the key only once. Touch the copy icon next to it, come back to this page, and paste it.") {
-            Button({
-                val board = ctx.getSystemService(ClipboardManager::class.java)
-                val text = runCatching { board.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull().orEmpty()
-                p.busy = true
-                m.scope.launch {
-                    try {
-                        p.wrong = u.unlock(text)
-                        if (p.wrong == null) { runCatching { board.clearPrimaryClip() }; m.say("The key works. New versions arrive by themselves."); p.leave() }
-                    } finally { p.busy = false }
-                }
-            }, Modifier.padding(top = 12.dp).heightIn(min = 48.dp), enabled = !p.busy) { Text(if (p.busy) "One moment…" else "Paste the key") }
-            p.wrong?.let { Text(it, Modifier.padding(top = 10.dp), scheme.error, fontSize = 15.sp, lineHeight = 21.sp) }
-        }
-    }
-    if (u.keyed) item {
-        TextButton({ m.sheet = Sheet.Ask("Remove the key?", "Gallery can’t look for new versions without it. On GitHub the key stays until you delete it there.", "Remove") { u.forget(); p.leave() } }, Modifier.padding(start = 8.dp)) { Text("Remove the key from this phone") }
-    }
 }

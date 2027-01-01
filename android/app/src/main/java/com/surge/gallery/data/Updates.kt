@@ -15,7 +15,6 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.security.MessageDigest
-import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -29,18 +28,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 
-/** A version that can be installed: what updates.json of a release says about it. [asset] is the number GitHub has given to the app file. */
+/** A version that can be installed: what updates.json of a release says about it. */
 @Serializable
-data class News(val version: String, val size: Long, val sha256: String, val notes: List<String> = emptyList(), val asset: Long = 0)
+data class News(val version: String, val size: Long, val sha256: String, val notes: List<String> = emptyList())
 
 /** What Gallery remembers about its updates. It stays on this phone and is in no backup. */
 @Serializable
@@ -50,13 +44,6 @@ data class Renewal(
     /** When GitHub answered the last time. */
     val looked: Long = 0,
     val news: News? = null,
-    /** The key to the page on GitHub, readable for this phone only, and the day it runs out ("2028-01-02"), if it does. */
-    val key: String = "",
-    val ends: String = "",
-    /** GitHub says that the page is private: it takes a key. */
-    val shut: Boolean = false,
-    /** Why the key doesn't work any more. */
-    val snag: Updates.Why? = null,
     /** The user went to allow Gallery to install its updates. */
     val wanted: Long = 0,
     /** The version Android is installing right now. */
@@ -68,11 +55,9 @@ data class Renewal(
 
 /**
  * New versions of Gallery itself. Every release on GitHub carries the app and a small file, updates.json, that says which version it is and what the app
- * file must look like (size and SHA-256). Gallery asks once a day, fetches the app in the background and says when it is ready. Nothing is installed without
- * a tap, and Android only accepts an app that is signed with the same key as the Gallery that is running.
- *
- * Gallery always asks without a key first. Only if GitHub says that the page is private, it takes one, which may read this one repository and nothing else.
- * As soon as the page is public, no key is needed any more: the one that is there is forgotten, and Gallery doesn't speak of it either.
+ * file must look like (size and SHA-256). Gallery reads it once a day, fetches the app in the background and says when it is ready. Nothing is installed
+ * without a tap, and Android only accepts an app that is signed with the same key as the Gallery that is running. It is the same way as in Surge: both files
+ * are open to everybody, nobody signs in, and GitHub learns nothing but that somebody asked.
  */
 class Updates(private val app: Context, private val scope: CoroutineScope) {
     sealed interface State {
@@ -88,11 +73,9 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
     }
 
     /** What can be in the way. */
-    @Serializable
     enum class Why(val text: String) {
-        SHUT("Gallery’s page on GitHub is private. Add the key first."),
-        OLD("GitHub doesn’t accept the key any more. Make a new one."),
-        WRONG("This key doesn’t open Gallery’s page. Make a new one, and choose only the repository Gallery in step 1."),
+        /** There is no page for everybody, or nothing on it. */
+        SHUT("Gallery’s page on GitHub isn’t public yet."),
         PAUSE("GitHub wants a break. Try again in an hour."),
         LINE("No connection to GitHub. Try again later."),
         ODD("GitHub’s answer makes no sense. Try again later."),
@@ -102,7 +85,6 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
 
     private val file = AtomicFile(File(app.filesDir, "updates.json"))
     private val folder = File(app.noBackupFilesDir, "update")
-    private val chest = Chest.make()
     private val looking = Mutex()
     private var work: Job? = null
     private var round: Job? = null
@@ -120,9 +102,6 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
         private set
     /** This version was just installed by Gallery itself. */
     val arrived: Boolean
-    /** The page is private, and there is no key yet. */
-    val locked get() = kept.key.isEmpty() && kept.shut
-    val keyed get() = kept.key.isNotEmpty()
 
     init {
         arrived = kept.going == current
@@ -152,7 +131,6 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
             n != null && n.version == kept.later && now - kept.since in 0 until LATER -> null
             state is State.Ready -> "Gallery ${n!!.version} is ready to install. Touch here to see what is new and to update."
             n != null && !kept.auto -> "Gallery ${n.version} is here. Touch this line to see what is new and to download it."
-            kept.snag != null && n == null -> "No new versions of Gallery can arrive, as GitHub doesn’t accept the key any more. Touch here to make a new one."
             else -> null
         }
     }
@@ -192,46 +170,21 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
         if (before is State.Loading || before is State.Going) return true
         if (before !is State.Ready) state = State.Looking
         try {
-            val n = try { latest("").also { set { it.copy(key = "", ends = "", shut = false) } } } catch (e: Trouble) {
-                val key = key()
-                if (key.isEmpty() || e.why != Why.SHUT && e.why != Why.PAUSE) throw e
-                latest(key)
-            }
-            take(n, before)
-        } catch (e: Exception) {
-            if (e is Trouble && e.why in setOf(Why.SHUT, Why.OLD, Why.WRONG)) set { it.copy(looked = System.currentTimeMillis(), shut = true, snag = if (it.key.isEmpty()) null else e.why) }
-            throw e
+            val n = read(ask("$page/releases/latest/download/updates.json") { a -> check(a); text(a) })
+            set { it.copy(looked = System.currentTimeMillis(), news = n) }
+            if (!newer(n.version, current)) { state = State.None; return false }
+            if (before is State.Ready && before.news == n) { state = before; return true }
+            state = State.Found(n)
+            if (kept.auto && free) load()
+            true
         } finally {
             if (state == State.Looking) state = before as? State.Found ?: State.None
         }
     }
 
-    private fun take(n: News?, before: State): Boolean {
-        set { it.copy(looked = System.currentTimeMillis(), news = n ?: it.news, snag = null) }
-        if (n == null || !newer(n.version, current)) { state = State.None; return false }
-        if (before is State.Ready && before.news.copy(asset = 0) == n.copy(asset = 0)) { state = before; return true }
-        state = State.Found(n)
-        if (kept.auto && free) load()
-        return true
-    }
-
-    /** The newest release; null if there is none yet. */
-    private suspend fun latest(key: String): News? {
-        val base = "$api/repos/$REPO/releases"
-        val r = ask("$base/latest", key) { a ->
-            if (a.code == 404) null else { check(a, key); sane { JSON.parseToJsonElement(text(a)).jsonObject } }
-        } ?: return ask("$base?per_page=1", key) { a -> check(a, key); null } // that there is nothing, or that the key doesn't open it
-        val all = sane { r["assets"]!!.jsonArray.map { it.jsonObject }.associate { it["name"]!!.jsonPrimitive.content to it["id"]!!.jsonPrimitive.long } }
-        val news = all["updates.json"] ?: throw Trouble(Why.ODD)
-        val asset = all["Gallery.apk"] ?: throw Trouble(Why.ODD)
-        return sane { read(ask("$base/assets/$news", key, true) { a -> check(a, key); text(a) }) }.copy(asset = asset)
-    }
-
     /** What doesn't look as it should is an error, and nothing else happens. */
-    private inline fun <T> sane(f: () -> T): T = try { f() } catch (e: CancellationException) { throw e } catch (e: Trouble) { throw e } catch (e: Exception) { throw Trouble(Why.ODD) }
-
     internal fun read(text: String): News {
-        val n = JSON.decodeFromString(News.serializer(), text)
+        val n = runCatching { JSON.decodeFromString(News.serializer(), text) }.getOrElse { throw Trouble(Why.ODD) }
         val ok = Regex("\\d{1,4}(\\.\\d{1,5}){1,3}").matches(n.version) && n.size in 1..MOST && Regex("[0-9a-f]{64}").matches(n.sha256)
         if (!ok) throw Trouble(Why.ODD)
         return n.copy(notes = n.notes.map { it.trim().take(400) }.filter { it.isNotEmpty() }.take(30))
@@ -239,10 +192,8 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
 
     /* ---------- asking GitHub ---------- */
 
-    /** [file]: what is behind the address, and not a description of it. GitHub sends it from another server, which never gets to see the key. */
-    private suspend fun <T> ask(url: String, key: String, file: Boolean = false, from: Long = 0, use: suspend (Response) -> T): T = withContext(Dispatchers.IO) {
-        val q = Request.Builder().url(url).header("Accept", if (file) "application/octet-stream" else "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28")
-        if (key.isNotEmpty()) q.header("Authorization", "Bearer $key")
+    private suspend fun <T> ask(url: String, from: Long = 0, use: suspend (Response) -> T): T = withContext(Dispatchers.IO) {
+        val q = Request.Builder().url(url)
         if (from > 0) q.header("Range", "bytes=$from-")
         try { http.newCall(q.build()).await().use { use(it) } }
         catch (e: CancellationException) { throw e }
@@ -250,16 +201,8 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
         catch (e: IOException) { throw Trouble(Why.LINE) }
     }
 
-    private fun check(a: Response, key: String) {
-        if (a.isSuccessful) return
-        val many = a.code == 429 || a.code == 403 && (key.isEmpty() || a.header("x-ratelimit-remaining") == "0" || a.header("retry-after") != null)
-        throw Trouble(when {
-            many -> Why.PAUSE
-            a.code == 401 -> Why.OLD
-            a.code == 403 || a.code == 404 -> if (key.isEmpty()) Why.SHUT else Why.WRONG
-            a.code >= 500 -> Why.LINE
-            else -> Why.ODD
-        })
+    private fun check(a: Response) {
+        if (!a.isSuccessful) throw Trouble(when { a.code == 404 -> Why.SHUT; a.code == 429 || a.code == 403 -> Why.PAUSE; a.code >= 500 -> Why.LINE; else -> Why.ODD })
     }
 
     private fun text(a: Response): String {
@@ -267,30 +210,6 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
         if (s.request(TEXT + 1L)) throw Trouble(Why.ODD)
         return s.readUtf8()
     }
-
-    /* ---------- the key ---------- */
-
-    private suspend fun key(): String = kept.key.let { k -> if (k.isEmpty()) "" else withContext(Dispatchers.IO) { runCatching { chest.open(Base64.getDecoder().decode(k)).decodeToString() }.getOrElse { Log.w("Updates", "the key can't be read", it); "" } } }
-
-    /** Takes the key the user has made on GitHub, if it opens the page. Returns what is wrong with it, or nothing. */
-    suspend fun unlock(text: String): String? = looking.withLock {
-        val k = text.trim()
-        if (Regex("gh[a-z]_\\w+").matches(k)) return "This is a key of the old kind, which opens much more than Gallery. Make one with the page in step 1."
-        if (!Regex("github_pat_[A-Za-z0-9_]{20,240}").matches(k)) return "No key was copied yet. On GitHub, touch the copy icon next to the new key, then come back."
-        val before = state
-        try {
-            var ends = ""
-            // GitHub tells with every answer how long the key is good for
-            val n = latest(k)
-            ask("$api/repos/$REPO", k) { a -> ends = a.header("github-authentication-token-expiration").orEmpty().take(10).takeIf { Regex("\\d{4}-\\d\\d-\\d\\d").matches(it) }.orEmpty() }
-            val shut = withContext(Dispatchers.IO) { runCatching { Base64.getEncoder().encodeToString(chest.close(k.encodeToByteArray())) }.getOrNull() } ?: return "This phone couldn’t save the key. Try it again."
-            set { it.copy(key = shut, ends = ends, snag = null, shut = true) }
-            if (before !is State.Loading && before !is State.Going) take(n, before)
-            null
-        } catch (e: Trouble) { if (e.why == Why.OLD) "GitHub doesn’t know this key. Copy it once more, all of it." else e.why.text }
-    }
-
-    fun forget() = set { it.copy(key = "", ends = "", snag = null, shut = true) }
 
     /* ---------- fetching ---------- */
 
@@ -319,8 +238,8 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
         val part = File(whole.path + ".part")
         if (part.length() > n.size) part.delete()
         val have = part.length()
-        if (have < n.size) ask("$api/repos/$REPO/releases/assets/${n.asset}", key(), true, have) { a ->
-            check(a, key())
+        if (have < n.size) ask("$page/releases/download/${n.version}/Gallery.apk", have) { a ->
+            check(a)
             val on = a.code == 206 && a.header("content-range").orEmpty().startsWith("bytes $have-")
             if (a.code == 206 && !on) throw IOException("another part")
             RandomAccessFile(part, "rw").use { f ->
@@ -391,8 +310,6 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
 
     companion object {
         const val REPO = "dilshan21jan2k/Gallery"
-        /** GitHub's page for such a key with everything filled in, but the repository has to be chosen there. */
-        const val MAKE = "https://github.com/settings/personal-access-tokens/new?name=Gallery+updates&description=Lets+the+app+Gallery+get+its+new+versions&expires_in=366&contents=read"
         private const val DAY = 24 * 3_600_000L
         /** When it didn't work, it isn't tried again for so long. */
         private const val AGAIN = 30 * 60_000L
@@ -405,7 +322,7 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
         private val JSON = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
         // Tests have a page and an installer of their own.
-        internal var api = "https://api.github.com"
+        internal var page = "https://github.com/$REPO"
         internal var current = BuildConfig.VERSION_NAME
         internal var start: (Context, File) -> Unit = Installer::start
         internal var mayInstall: (Context) -> Boolean = Installer::allowed
@@ -414,7 +331,7 @@ class Updates(private val app: Context, private val scope: CoroutineScope) {
         /** Off in tests, so that they don't ask GitHub. */
         internal var byItself = true
 
-        /** Never from a secured address to an open one. A key goes to GitHub alone: OkHttp leaves it out when it is sent on to another server. */
+        /** GitHub sends Gallery on to the server with the files, but never from a secured address to an open one. */
         private val http by lazy { OkHttpClient.Builder().followSslRedirects(false).connectTimeout(20, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build() }
 
         internal fun newer(a: String, b: String): Boolean {

@@ -227,8 +227,6 @@ sealed class Page(val secret: Boolean = false, val vault: Boolean = false) {
         var picked by mutableStateOf(emptySet<String>())
         var round by mutableIntStateOf(0)
     }
-    /** Getting the key to Gallery's page on GitHub, for the updates. */
-    class Key : Page() { var busy by mutableStateOf(false); var wrong by mutableStateOf<String?>(null) }
     /** Choosing the tab Gallery opens with. */
     class Start : Page()
     /** Choosing the album for the moments on Home. */
@@ -334,7 +332,6 @@ private fun PageBox(m: Model, p: Page) {
             is Page.Setting -> SettingPage(m, p)
             is Page.Towns -> TownsPage(m, p)
             is Page.Start -> StartPage(m, p)
-            is Page.Key -> KeyPage(m, p)
             is Page.Chosen -> ChosenPage(m, p)
             is Page.Often -> OftenPage(m, p)
             is Page.Restore -> RestorePage(m, p)

@@ -1,5 +1,9 @@
 # What's new
 
+## 1.0.23
+- Updates are simpler: "Check" looks for a new version, and you download and install it right there. The key for GitHub is gone.
+- "GitHub" in About opens the page of Gallery.
+
 ## 1.0.22
 - Gallery updates itself: new versions are fetched in the background, and one tap installs them. Your photos, albums and settings stay as they are.
 - "Updates" has its own page in the settings, next to About.
