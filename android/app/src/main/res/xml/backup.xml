@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Groups, order and settings may go to a new phone. Private never does: its key only exists on this one. -->
+<data-extraction-rules>
+    <cloud-backup><include domain="file" path="state.json" /></cloud-backup>
+    <device-transfer><include domain="file" path="state.json" /></device-transfer>
+</data-extraction-rules>

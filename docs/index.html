@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery, a photo gallery for Android</title>
+<meta name="description" content="A fast photo gallery for Android with albums, locks, people, places and a backup to your own Google Drive.">
+<link rel="icon" href="pictures/icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#faf8ff;--ink:#1a1b21;--soft:#45464f;--card:#edecf6;--tint:#48608f;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0e13;--ink:#e3e2ea;--soft:#c5c6d0;--card:#1a1c22;--tint:#b1c6fe;--on:#172f5e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif}
+main,footer{max-width:760px;margin:0 auto;padding:0 24px}main{padding-top:48px}footer{padding-top:24px;padding-bottom:48px;color:var(--soft);font-size:15px}
+h1{font-size:44px;line-height:1.1;margin:16px 0 8px}h2{font-size:24px;line-height:1.25;margin:44px 0 10px}p{margin:10px 0}li{margin:8px 0}ul{padding-left:22px}
+a{color:var(--tint)}img{max-width:100%;height:auto}.icon{width:96px;border-radius:24px;display:block}.lead{font-size:20px;color:var(--soft)}
+.button{display:inline-block;margin:16px 0 8px;padding:15px 28px;border-radius:30px;background:var(--tint);color:var(--on);text-decoration:none;font-weight:600}
+.card{background:var(--card);border-radius:24px;padding:6px 24px;margin:12px 0}.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid color-mix(in srgb,var(--soft) 30%,transparent)}
+</style>
+</head>
+<body>
+<main>
+<img class="icon" src="pictures/icon.png" alt="">
+<h1>Gallery</h1>
+<p class="lead">A fast photo gallery for Android, in Material You. Albums you arrange yourself, locks, people, places and a backup of your own. No ads, no tracking.</p>
+<p><a class="button" href="https://github.com/dilshan21jan2k/Gallery/releases/latest/download/Gallery.apk">Download for Android</a><br>Android 12 and newer</p>
+<img src="pictures/screens.png" alt="Gallery: the start page, photos, albums, an open photo and the page with the map">
+<h2>What it does</h2>
+<ul>
+<li><b>Albums.</b> Drag one onto another to group them, sort them by hand, move and copy photos between them.</li>
+<li><b>Locks.</b> Lock single albums or the whole app, and encrypt photos in Private.</li>
+<li><b>People and places.</b> Gallery finds the same people in your photos on the phone itself, and shows your photos on a map.</li>
+<li><b>Backup.</b> Albums you choose, and names and faces, to your own Google Drive.</li>
+</ul>
+<h2>Why Gallery asks for Google Drive</h2>
+<div class="card">
+<p>Only if you want a backup, you connect your Google account in Settings › Backup. Gallery then puts the albums you choose into your own Google Drive as original files, together with an encrypted file with the names and faces of the people in your photos. On a new phone it brings them back.</p>
+<p>Gallery asks for one permission: to see and change the files it made itself. It can't see anything else in your Google Drive, and nobody but you gets any of it. More in the <a href="privacy.html">privacy policy</a>.</p>
+</div>
+</main>
+<footer><a href="./">Gallery</a> · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/dilshan21jan2k/Gallery">Source on GitHub</a> · <a href="https://github.com/dilshan21jan2k/Gallery/issues">Questions and problems</a></footer>
+</body>
+</html>

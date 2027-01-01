@@ -1,0 +1,18 @@
+# Results and caches
+build/
+.gradle/
+.kotlin/
+.idea/
+__pycache__/
+local.properties
+*.apk
+*.aab
+
+# Never here: the key that signs Gallery, and its password
+keystore/
+*.jks
+*.keystore
+*.p12
+*.pem
+signing.properties
+backup.properties

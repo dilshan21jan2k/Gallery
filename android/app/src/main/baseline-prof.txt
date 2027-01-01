@@ -1,0 +1,10 @@
+# What is needed for everything that moves is compiled while the app is installed, so that it is smooth from the first swipe on.
+HSPLcom/surge/gallery/**->**(**)**
+Lcom/surge/gallery/**;
+HSPLandroidx/**->**(**)**
+HSPLkotlin/**->**(**)**
+HSPLkotlinx/**->**(**)**
+HSPLorg/maplibre/**->**(**)**
+HPLokhttp3/**->**(**)**
+HPLokio/**->**(**)**
+HPLcom/google/crypto/**->**(**)**

@@ -1,0 +1,16 @@
+name: Suggest an idea
+description: Something Gallery should do, or do better
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like?
+      description: Tell what you want to do, and what is missing for it today.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: A picture, or another gallery that does it well.

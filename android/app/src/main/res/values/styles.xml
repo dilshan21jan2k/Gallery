@@ -1,0 +1,10 @@
+<resources>
+    <color name="icon_back">#FFFFFF</color>
+    <color name="start">#F9F9FE</color>
+    <style name="Start" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/start</item>
+        <item name="android:windowSplashScreenBackground">@color/start</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
