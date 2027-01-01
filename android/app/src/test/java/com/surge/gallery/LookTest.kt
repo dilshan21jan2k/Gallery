@@ -1077,6 +1077,123 @@ abstract class Looks {
         rule.onNodeWithText("Places").performClick(); shot(n + "2", 40)
         rule.onNodeWithText("Colombo").performClick(); shot(n + "3", 40)
     }
+    /* ---------- moving pictures, for the page on GitHub ---------- */
+
+    private val film = System.getenv("GALLERY_FILM") != null
+    /** Films the app while fingers move over it: one picture every [step] of the app's own clock. Each finger is a soft dot. */
+    private inner class Reel(name: String, private val step: Long = 60) {
+        private val dir = File(out, "film-$name").apply { deleteRecursively(); mkdirs() }
+        private val at = java.util.TreeMap<Int, Offset>()
+        private var n = 0
+        init { rule.mainClock.autoAdvance = false }
+        private fun draw() {
+            repeat(4) { Thread.sleep(5); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+            val v = rule.activity.window.decorView
+            val b = Bitmap.createBitmap(v.width / 2, v.height / 2, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(b).apply { scale(.5f, .5f) }
+            ui { v.draw(c) }
+            val p = android.graphics.Paint(1)
+            for (o in at.values) { p.color = 0x55000000; c.drawCircle(o.x, o.y, 42f, p); p.color = 0xCCFFFFFF.toInt(); c.drawCircle(o.x, o.y, 37f, p) }
+            File(dir, "%03d.png".format(n++)).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        fun rest(ms: Long) = repeat((ms / step).toInt()) {
+            if (at.isEmpty()) rule.mainClock.advanceTimeBy(step) else rule.onAllNodes(androidx.compose.ui.test.isRoot())[0].performTouchInput { move(step) }
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(step, java.util.concurrent.TimeUnit.MILLISECONDS); draw()
+        }
+        /** A finger that lies still: nothing is said about it, only time goes by. */
+        fun hold(ms: Long) = repeat((ms / step).toInt()) { rule.mainClock.advanceTimeBy(step); org.robolectric.shadows.ShadowLooper.idleMainLooper(step, java.util.concurrent.TimeUnit.MILLISECONDS); draw() }
+        fun down(i: Int, o: Offset) { at[i] = o; rule.onAllNodes(androidx.compose.ui.test.isRoot())[0].performTouchInput { down(i, o) } }
+        fun up(vararg i: Int) { for (k in i) { at -= k; rule.onAllNodes(androidx.compose.ui.test.isRoot())[0].performTouchInput { up(k) } } }
+        /** All fingers at once: [where] says for each how far along its way it is, from 0 to 1, softly at both ends. */
+        fun go(ms: Long, where: (Int, Float) -> Offset) {
+            val all = (ms / step).toInt()
+            for (k in 1..all) {
+                val x = k / all.toFloat(); val t = x * x * (3 - 2 * x)
+                for (i in at.keys.toList()) at[i] = where(i, t)
+                rule.onAllNodes(androidx.compose.ui.test.isRoot())[0].performTouchInput { for ((i, o) in at) updatePointerTo(i, o); move(step) }
+                org.robolectric.shadows.ShadowLooper.idleMainLooper(step, java.util.concurrent.TimeUnit.MILLISECONDS); draw()
+            }
+        }
+    }
+    private fun Offset.to(o: Offset, t: Float) = Offset(x + (o.x - x) * t, y + (o.y - y) * t)
+
+    /** One album onto another: they become a group. */
+    @Test fun filmGroup() {
+        if (!film) return
+        start(); ui { m.tab = 2 }; shot("f-group", 40)
+        val r = Reel("group"); r.rest(900)
+        // in the middle of the screen: near its edges the page would scroll
+        val a = Offset(610f, 1240f); val b = Offset(610f, 790f)
+        r.down(0, a); r.hold(780); r.go(900) { _, t -> a.to(b, t) }; r.rest(600); r.up(0)
+        ui { (m.sheet as? com.surge.gallery.ui.Sheet.Name)?.let { m.sheet = null; it.ok("Trips") } }
+        r.rest(1500)
+        val c = Offset(205f, 1240f)
+        r.down(0, c); r.hold(780); r.go(800) { _, t -> c.to(b, t) }; r.rest(500); r.up(0); r.rest(1800)
+        assertTrue("${m.entries}", m.entries.any { it.group != null && it.albums.size == 3 })
+    }
+
+    /** Two fingers together and apart: smaller and larger photos. */
+    @Test fun filmPinch() {
+        if (!film) return
+        start(); ui { m.tab = 1 }; shot("f-pinch", 40)
+        val r = Reel("pinch"); r.rest(700)
+        val m0 = Offset(412f, 900f)
+        fun pinch(from: Float, to: Float, ms: Long) {
+            fun at(i: Int, d: Float) = m0 + Offset(d * .55f, -d * .84f) * (if (i == 0) 1f else -1f)
+            r.down(0, at(0, from)); r.down(1, at(1, from)); r.rest(120); r.go(ms) { i, t -> at(i, from + (to - from) * t) }; r.rest(120); r.up(0, 1); r.rest(800)
+        }
+        pinch(430f, 260f, 800); pinch(430f, 150f, 800); pinch(90f, 480f, 1100); pinch(430f, 290f, 700)
+        r.rest(400)
+    }
+
+    /** A photo is opened, taken off with two fingers, turned, made smaller, and flies back. */
+    @Test fun filmTurn() {
+        if (!film) return
+        start(); ui { m.tab = 1 }; shot("f-turn", 40)
+        // once without the camera, so that the large picture is known already
+        rule.onRoot().performTouchInput { down(Offset(680f, 600f)); advanceEventTime(30); up() }; settle(40); ui { m.viewer?.let { m.viewer = null } }; settle(20)
+        val r = Reel("turn"); r.rest(700)
+        r.down(0, Offset(680f, 600f)); r.rest(60); r.up(0); r.rest(1100)
+        val a = Offset(600f, 800f); val b = Offset(230f, 980f); val a1 = a + Offset(0f, 110f)
+        r.down(0, a); r.go(300) { _, t -> a.to(a1, t) }; r.down(1, b)
+        val mid = (a1 + b) / 2f; val d = (a1 - b) / 2f
+        fun turn(i: Int, deg: Double, k: Float, by: Offset): Offset { val w = Math.toRadians(deg); val x = d * (if (i == 0) k else -k); return mid + by + Offset((x.x * kotlin.math.cos(w) - x.y * kotlin.math.sin(w)).toFloat(), (x.x * kotlin.math.sin(w) + x.y * kotlin.math.cos(w)).toFloat()) }
+        r.go(1100) { i, t -> turn(i, -38.0 * t, 1f - .25f * t, Offset(-30f * t, -130f * t)) }
+        r.go(1100) { i, t -> turn(i, -38.0 + 66 * t, .75f + .2f * t, Offset(-30f + 70f * t, -130f + 230f * t)) }
+        r.rest(200); r.up(1, 0); r.rest(1400)
+    }
+
+    /** Private with albums of its own: a still one. */
+    @Test fun filmPrivate() {
+        if (!film) return
+        start("dark")
+        val names = listOf("Trip to Ella", "Beach days", "Birthday", "Family", "City walks")
+        val l = m.lib!!.items.filter { x -> names.any { x.dir.endsWith(it) } }.map { it.copy(id = -it.id) }
+        val dirs = names.map { n -> l.first { it.dir.endsWith(n) }.dir }
+        ui {
+            fun set(n: String, v: Any) = Model::class.java.declaredMethods.first { it.name.startsWith("set$n") }.apply { isAccessible = true }.invoke(m, v)
+            set("VaultOpen", true); set("Hidden", l)
+            m.safe.change { it.withAll(dirs).grouped(dirs.take(2), "g", "Holidays") }
+            m.open(com.surge.gallery.ui.Page.Private(m))
+        }
+        shot("f-private", 40)
+    }
+
+    /** Home in all colors, light and dark. */
+    @Test fun filmColors() {
+        if (!film) return
+        crowd = true; trip = true; fakeMap()
+        try {
+            places("f-", "light"); ui { m.pages.clear(); m.tab = 0; m.note = null }; settle(40)
+            val looks = listOf("light" to "sea", "light" to "leaf", "light" to "clay", "light" to "orchid", "dark" to "sea", "dark" to "leaf", "dark" to "clay", "dark" to "orchid")
+            // each once without the camera: every look has maps of its own
+            for ((t, c) in looks) { ui { m.change { it.copy(theme = t, colors = c) } }; settle(14); shot("f-$t-$c", 20) }
+            ui { m.change { it.copy(theme = "light", colors = "sea") } }; settle(20)
+            val r = Reel("colors")
+            for ((t, c) in looks) { ui { m.change { it.copy(theme = t, colors = c) } }; r.rest(840) }
+        } finally { com.surge.gallery.image.Maps.fake = null }
+    }
+
     @Test fun townsLight() = towns("tl", "light")
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi", fontScale = 1.3f) fun townsDark() = towns("td", "dark")
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun townsSmall() = towns("tls", "light")

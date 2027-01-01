@@ -7,17 +7,36 @@
 **A fast photo gallery for Android, in Material You.**<br>
 Albums you arrange yourself, locks, people, places and a backup of your own. No ads, no accounts, no tracking.
 
-**[Download Gallery.apk](https://github.com/dilshan21jan2k/Gallery/releases/latest/download/Gallery.apk)**
+<a href="https://github.com/dilshan21jan2k/Gallery/releases/latest/download/Gallery.apk"><img src="docs/pictures/get-android.png" width="292" alt="Download for Android"></a>
 
 Android 12 and newer (64-bit)
 
-[What's new](CHANGELOG.md) · [Privacy](PRIVACY.md) · [All versions](https://github.com/dilshan21jan2k/Gallery/releases)
+[What it does](#what-it-does) · [Install](#install) · [All versions](https://github.com/dilshan21jan2k/Gallery/releases) · [What's new](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
+<!-- The pictures are put together by tools/page_pictures.py -->
 <img src="docs/pictures/screens.png" width="100%" alt="Gallery: the start page, photos, albums, an open photo and the page with the map">
 
 </div>
 
+## In motion
+
+<p>
+<picture>
+  <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/pictures/moving-phone-dark.gif">
+  <source media="(max-width: 700px)" srcset="docs/pictures/moving-phone.gif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/moving-dark.gif">
+  <img src="docs/pictures/moving.gif" width="100%" alt="Four recordings of Gallery: an album is dragged onto another one and becomes a group, two fingers make the photos smaller and larger, a photo is taken off with two fingers, turned, and flies back, and the start page in blue, green, orange and purple, light and dark">
+</picture>
+</p>
+
 ## What it does
+
+<p>
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/pictures/features-phone.png">
+  <img src="docs/pictures/features.png" width="100%" alt="Gallery: names on the faces in a photo, the page of a person with call, message and birthday, the details of a photo with the place on a map, album covers in the colors of the theme, albums in Private, and backups of an older phone that can be restored">
+</picture>
+</p>
 
 **Albums as you like them**
 - Drag an album onto another one to make a group, and sort them by hand.
@@ -88,3 +107,7 @@ The work of others that Gallery is built on is listed in the app, with the licen
 1. Say what is new in `CHANGELOG.md`, under the number of the version.
 2. Build and sign the app, then `tools/ready.sh 1.0.22 Gallery-1.0.22.apk` puts it ready.
 3. On GitHub: **Actions › Publish a version › Run workflow**.
+
+---
+
+<sub>The Android robot is reproduced from work created and shared by Google and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/). The people and places in the pictures are drawn.</sub>

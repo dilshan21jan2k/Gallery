@@ -13,7 +13,7 @@
 main,footer{max-width:760px;margin:0 auto;padding:0 24px}main{padding-top:48px}footer{padding-top:24px;padding-bottom:48px;color:var(--soft);font-size:15px}
 h1{font-size:44px;line-height:1.1;margin:16px 0 8px}h2{font-size:24px;line-height:1.25;margin:44px 0 10px}p{margin:10px 0}li{margin:8px 0}ul{padding-left:22px}
 a{color:var(--tint)}img{max-width:100%;height:auto}.icon{width:96px;border-radius:24px;display:block}.lead{font-size:20px;color:var(--soft)}
-.button{display:inline-block;margin:16px 0 8px;padding:15px 28px;border-radius:30px;background:var(--tint);color:var(--on);text-decoration:none;font-weight:600}
+.button{display:inline-flex;align-items:center;gap:14px;margin:16px 0 8px;padding:15px 28px;border-radius:30px;background:var(--tint);color:var(--on);text-decoration:none;font-weight:600}
 .card{background:var(--card);border-radius:24px;padding:6px 24px;margin:12px 0}.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid color-mix(in srgb,var(--soft) 30%,transparent)}
 </style>
 </head>
@@ -22,8 +22,15 @@ a{color:var(--tint)}img{max-width:100%;height:auto}.icon{width:96px;border-radiu
 <img class="icon" src="pictures/icon.png" alt="">
 <h1>Gallery</h1>
 <p class="lead">A fast photo gallery for Android, in Material You. Albums you arrange yourself, locks, people, places and a backup of your own. No ads, no tracking.</p>
-<p><a class="button" href="https://github.com/dilshan21jan2k/Gallery/releases/latest/download/Gallery.apk">Download for Android</a><br>Android 12 and newer</p>
+<p><a class="button" href="https://github.com/dilshan21jan2k/Gallery/releases/latest/download/Gallery.apk"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M17.6 9.48L19.44 6.3C19.6 5.99 19.48 5.61 19.18 5.45C18.89 5.3 18.53 5.39 18.35 5.67L16.47 8.91C13.61 7.7 10.39 7.7 7.53 8.91L5.65 5.67C5.46 5.38 5.07 5.29 4.78 5.47C4.5 5.65 4.41 6.01 4.56 6.3L6.4 9.48C3.3 11.25 1.28 14.44 1 18H23C22.72 14.44 20.7 11.25 17.6 9.48ZM8.25 14C8.25 14.69 7.69 15.25 7 15.25C6.31 15.25 5.75 14.69 5.75 14C5.75 13.31 6.31 12.75 7 12.75C7.69 12.75 8.25 13.31 8.25 14ZM18.25 14C18.25 14.69 17.69 15.25 17 15.25C16.31 15.25 15.75 14.69 15.75 14C15.75 13.31 16.31 12.75 17 12.75C17.69 12.75 18.25 13.31 18.25 14Z"/></svg>Download for Android</a><br>Android 12 and newer</p>
 <img src="pictures/screens.png" alt="Gallery: the start page, photos, albums, an open photo and the page with the map">
+<h2>In motion</h2>
+<picture>
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="pictures/moving-phone-dark.gif">
+<source media="(max-width: 600px)" srcset="pictures/moving-phone.gif">
+<source media="(prefers-color-scheme: dark)" srcset="pictures/moving-dark.gif">
+<img src="pictures/moving.gif" alt="Four recordings of Gallery: making a group of albums, pinching for larger and smaller photos, turning a photo with two fingers, and the colors">
+</picture>
 <h2>What it does</h2>
 <ul>
 <li><b>Albums.</b> Drag one onto another to group them, sort them by hand, move and copy photos between them.</li>
@@ -37,6 +44,6 @@ a{color:var(--tint)}img{max-width:100%;height:auto}.icon{width:96px;border-radiu
 <p>Gallery asks for one permission: to see and change the files it made itself. It can't see anything else in your Google Drive, and nobody but you gets any of it. More in the <a href="privacy.html">privacy policy</a>.</p>
 </div>
 </main>
-<footer><a href="./">Gallery</a> · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/dilshan21jan2k/Gallery">Source on GitHub</a> · <a href="https://github.com/dilshan21jan2k/Gallery/issues">Questions and problems</a></footer>
+<footer><a href="./">Gallery</a> · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/dilshan21jan2k/Gallery">Source on GitHub</a> · <a href="https://github.com/dilshan21jan2k/Gallery/issues">Questions and problems</a><br><small>The Android robot is reproduced from work created and shared by Google and used according to terms described in the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons 3.0 Attribution License</a>.</small></footer>
 </body>
 </html>
