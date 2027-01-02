@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gallery, a photo gallery for Android</title>
-<meta name="description" content="A fast photo gallery for Android with albums, locks, people, places and a backup to your own Google Drive.">
+<title>Gallery, the photo gallery for Pixel users who love Material You</title>
+<meta name="description" content="For Pixel users who love Material You: albums you arrange yourself, locks, people, places and a backup to your own Google Drive, in the colors of your wallpaper.">
 <link rel="icon" href="pictures/icon.png">
 <style>
 :root{color-scheme:light dark;--bg:#faf8ff;--ink:#1a1b21;--soft:#45464f;--card:#edecf6;--tint:#48608f;--on:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#0d0e13;--ink:#e3e2ea;--soft:#c5c6d0;--card:#1a1c22;--tint:#b1c6fe;--on:#172f5e}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif}
-main,footer{max-width:760px;margin:0 auto;padding:0 24px}main{padding-top:48px}footer{padding-top:24px;padding-bottom:48px;color:var(--soft);font-size:15px}
+main,footer{max-width:820px;margin:0 auto;padding:0 24px}main{padding-top:48px}footer{padding-top:24px;padding-bottom:48px;color:var(--soft);font-size:15px}
 h1{font-size:44px;line-height:1.1;margin:16px 0 8px}h2{font-size:24px;line-height:1.25;margin:44px 0 10px}p{margin:10px 0}li{margin:8px 0}ul{padding-left:22px}
-a{color:var(--tint)}img{max-width:100%;height:auto}.icon{width:96px;border-radius:24px;display:block}.lead{font-size:20px;color:var(--soft)}
+a{color:var(--tint)}img{max-width:100%;height:auto}picture img{display:block;width:100%;margin:18px 0}h3{font-size:20px;line-height:1.3;margin:36px 0 6px}.icon{width:96px;border-radius:24px;display:block}.lead{font-size:20px;color:var(--soft)}
 .button{display:inline-flex;align-items:center;gap:14px;margin:16px 0 8px;padding:15px 28px;border-radius:30px;background:var(--tint);color:var(--on);text-decoration:none;font-weight:600}
 .card{background:var(--card);border-radius:24px;padding:6px 24px;margin:12px 0}.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid color-mix(in srgb,var(--soft) 30%,transparent)}
 </style>
@@ -21,29 +21,34 @@ a{color:var(--tint)}img{max-width:100%;height:auto}.icon{width:96px;border-radiu
 <main>
 <img class="icon" src="pictures/icon.png" alt="">
 <h1>Gallery</h1>
-<p class="lead">A fast photo gallery for Android, in Material You. Albums you arrange yourself, locks, people, places and a backup of your own. No ads, no tracking.</p>
-<p><a class="button" href="https://github.com/dilshan21jan2k/Gallery/releases/latest/download/Gallery.apk"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M17.6 9.48L19.44 6.3C19.6 5.99 19.48 5.61 19.18 5.45C18.89 5.3 18.53 5.39 18.35 5.67L16.47 8.91C13.61 7.7 10.39 7.7 7.53 8.91L5.65 5.67C5.46 5.38 5.07 5.29 4.78 5.47C4.5 5.65 4.41 6.01 4.56 6.3L6.4 9.48C3.3 11.25 1.28 14.44 1 18H23C22.72 14.44 20.7 11.25 17.6 9.48ZM8.25 14C8.25 14.69 7.69 15.25 7 15.25C6.31 15.25 5.75 14.69 5.75 14C5.75 13.31 6.31 12.75 7 12.75C7.69 12.75 8.25 13.31 8.25 14ZM18.25 14C18.25 14.69 17.69 15.25 17 15.25C16.31 15.25 15.75 14.69 15.75 14C15.75 13.31 16.31 12.75 17 12.75C17.69 12.75 18.25 13.31 18.25 14Z"/></svg>Download for Android</a><br>Android 12 and newer</p>
-<img src="pictures/screens.png" alt="Gallery: the start page, photos, albums, an open photo and the page with the map">
-<h2>In motion</h2>
-<picture>
-<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="pictures/moving-phone-dark.gif">
-<source media="(max-width: 600px)" srcset="pictures/moving-phone.gif">
-<source media="(prefers-color-scheme: dark)" srcset="pictures/moving-dark.gif">
-<img src="pictures/moving.gif" alt="Four recordings of Gallery: making a group of albums, pinching for larger and smaller photos, turning a photo with two fingers, and the colors">
-</picture>
+<p class="lead">The photo gallery for Pixel users who love Material You. Google Photos never felt like your gallery? This one is all about the photos on your phone: albums you arrange yourself, locks, people and places, in the colors of your wallpaper. Free and open source. No ads, no tracking.</p>
+<p><a class="button" href="https://github.com/dilshan21jan2k/Gallery/releases/latest/download/Gallery.apk"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M17.6 9.48L19.44 6.3C19.6 5.99 19.48 5.61 19.18 5.45C18.89 5.3 18.53 5.39 18.35 5.67L16.47 8.91C13.61 7.7 10.39 7.7 7.53 8.91L5.65 5.67C5.46 5.38 5.07 5.29 4.78 5.47C4.5 5.65 4.41 6.01 4.56 6.3L6.4 9.48C3.3 11.25 1.28 14.44 1 18H23C22.72 14.44 20.7 11.25 17.6 9.48ZM8.25 14C8.25 14.69 7.69 15.25 7 15.25C6.31 15.25 5.75 14.69 5.75 14C5.75 13.31 6.31 12.75 7 12.75C7.69 12.75 8.25 13.31 8.25 14ZM18.25 14C18.25 14.69 17.69 15.25 17 15.25C16.31 15.25 15.75 14.69 15.75 14C15.75 13.31 16.31 12.75 17 12.75C17.69 12.75 18.25 13.31 18.25 14Z"/></svg>Download for Android</a><br>For your Pixel, and every other phone with Android 12 or newer</p>
+<picture><source media="(max-width: 600px)" srcset="pictures/screens-phone.webp"><img src="pictures/screens.webp" alt="Gallery: the start page, photos, albums, a photo with its details, and the albums in dark"></picture>
 <h2>What it does</h2>
-<ul>
-<li><b>Albums.</b> Drag one onto another to group them, sort them by hand, move and copy photos between them.</li>
-<li><b>Locks.</b> Lock single albums or the whole app, and encrypt photos in Private.</li>
-<li><b>People and places.</b> Gallery finds the same people in your photos on the phone itself, and shows your photos on a map.</li>
-<li><b>Backup.</b> Albums you choose, and names and faces, to your own Google Drive.</li>
-</ul>
+<h3>Material You, all the way through</h3>
+<p>Gallery takes the colors of your wallpaper everywhere, from the buttons to the maps. Light, dark or pure black, and if you would rather have another color, pick one.</p>
+<picture><source media="(max-width: 600px)" srcset="pictures/looks-phone.webp"><img loading="lazy" src="pictures/looks.webp" alt="Gallery in five different looks"></picture>
+<h3>Albums the way you like them</h3>
+<p>Drag one onto another to make a group, and sort them by hand. Pinch to see your photos smaller or larger. Move and copy photos right in the app.</p>
+<picture><source media="(max-width: 600px)" srcset="pictures/film-albums-phone.webp"><img loading="lazy" src="pictures/film-albums.webp" alt="Albums are dragged into a group, two fingers make the photos smaller and larger, and three photos are moved to another album"></picture>
+<h3>A photo, up close</h3>
+<p>Turn and size an open photo with two fingers, pull it up for its details, and see the names of who is in it.</p>
+<picture><source media="(max-width: 600px)" srcset="pictures/film-view-phone.webp"><img loading="lazy" src="pictures/film-view.webp" alt="A photo is turned with two fingers, another one shows its details, and names appear at the faces"></picture>
+<h3>People and places</h3>
+<p>Gallery finds the same people in your photos on the phone itself, and shows your photos on a map. The search knows names, places, dates and albums.</p>
+<picture><source media="(max-width: 600px)" srcset="pictures/film-places-phone.webp"><img loading="lazy" src="pictures/film-places.webp" alt="The page of a person, the map that zooms in to Kyoto, and the search"></picture>
+<h3>Locks, and a place for what is private</h3>
+<p>Lock single albums or the whole app. Photos in Private are encrypted.</p>
+<picture><source media="(max-width: 600px)" srcset="pictures/film-private-phone.webp"><img loading="lazy" src="pictures/film-private.webp" alt="An album is locked, Private is opened with a PIN, and the whole app gets a lock"></picture>
+<h3>A backup that is yours</h3>
+<p>Albums you choose go to your own Google Drive as original files. Names and faces go along, encrypted with your password.</p>
+<picture><source media="(max-width: 600px)" srcset="pictures/backup-phone.webp"><img loading="lazy" src="pictures/backup.webp" alt="Connecting a Google account, picking albums, and bringing back those of an older phone"></picture>
 <h2>Why Gallery asks for Google Drive</h2>
 <div class="card">
 <p>Only if you want a backup, you connect your Google account in Settings › Backup. Gallery then puts the albums you choose into your own Google Drive as original files, together with an encrypted file with the names and faces of the people in your photos. On a new phone it brings them back.</p>
 <p>Gallery asks for one permission: to see and change the files it made itself. It can't see anything else in your Google Drive, and nobody but you gets any of it. More in the <a href="privacy.html">privacy policy</a>.</p>
 </div>
 </main>
-<footer><a href="./">Gallery</a> · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/dilshan21jan2k/Gallery">Source on GitHub</a> · <a href="https://github.com/dilshan21jan2k/Gallery/issues">Questions and problems</a><br><small>The Android robot is reproduced from work created and shared by Google and used according to terms described in the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons 3.0 Attribution License</a>.</small></footer>
+<footer><a href="./">Gallery</a> · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/dilshan21jan2k/Gallery">Source on GitHub</a> · <a href="https://github.com/dilshan21jan2k/Gallery/issues">Questions and problems</a><br><small>The photos are from Pexels. The people in them have nothing to do with Gallery: their names, and all dates, places and camera details, are made up. <a href="https://github.com/dilshan21jan2k/Gallery/blob/main/docs/pictures/CREDITS.md">Who took them</a>. Gallery isn't made by Google or connected with it; Pixel, Google Photos and Google Drive are names of Google. Maps: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. The Android robot is reproduced from work created and shared by Google and used according to terms described in the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons 3.0 Attribution License</a>.</small></footer>
 </body>
 </html>
