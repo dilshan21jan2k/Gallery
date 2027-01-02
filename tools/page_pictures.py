@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Makes the pictures for the page: the row of screens at the top, the backup, the colors, the sheet with more screens, and the picture
-that stands beside a link to the page. README.md shows them. The moving ones are made by page_films.py.
+"""Makes the pictures for the page: the one at the top, the row of screens, the backup, the colors, the sheet with more screens, and the
+picture that stands beside a link to the page. README.md and docs/index.html show them. The moving ones are made by page_films.py.
 
     tools/page_pictures.py FOLDER [NAME ...]
 
@@ -44,11 +44,11 @@ def phone(shot, width, height=0):
     return shot
 
 
-def place(out, shot, x, y):
+def place(out, shot, x, y, soft=10):
     """With a soft shadow, so that light screens stand out."""
     shade = Image.new("L", out.size, 0)
-    shade.paste(shot.getchannel("A").point(lambda a: a * 38 // 255), (x, y + 5))
-    out.paste((0x20, 0x26, 0x33), (0, 0), shade.filter(ImageFilter.GaussianBlur(10)))
+    shade.paste(shot.getchannel("A").point(lambda a: a * 38 // 255), (x, y + soft // 2))
+    out.paste((0x20, 0x26, 0x33), (0, 0), shade.filter(ImageFilter.GaussianBlur(soft)))
     out.paste(shot, (x, y), shot)
 
 
@@ -90,17 +90,43 @@ def sheet(name, list, columns, width, each, edge, gap, letters, corner):
     save(out, name, corner)
 
 
-def card():
-    """What other sites show beside a link to the page (Settings, Social preview): 1280 by 640, nothing see-through, under 1 MB."""
-    out = Image.new("RGB", (1280, 640), BACK)
+LINES = ["For Pixel users", "who love Material You."]
+
+
+def poster(k, step):
+    """The name on the left, and three screens, each [step] lower than the one before: 1280 by 640, [k] times as large."""
+    n = lambda v: round(v * k)
+    out = Image.new("RGB", (n(1280), n(640)), BACK)
     draw = ImageDraw.Draw(out)
-    icon = Image.open(PICTURES / "icon.png").convert("RGBA").resize((112, 112), Image.LANCZOS)
-    out.paste(icon, (64, 104), icon)
-    draw.text((60, 236), "Gallery", font=font(104), fill=INK)
-    for i, line in enumerate(["For Pixel users", "who love Material You."]):
-        draw.text((64, 378 + i * 46), line, font=font(34), fill=SOFT)
+    icon = Image.open(PICTURES / "icon.png").convert("RGBA").resize((n(112), n(112)), Image.LANCZOS)
+    out.paste(icon, (n(64), n(104)), icon)
+    draw.text((n(60), n(236)), "Gallery", font=font(n(104)), fill=INK)
+    for i, line in enumerate(LINES):
+        draw.text((n(64), n(378 + i * 46)), line, font=font(n(34)), fill=SOFT)
     for i, name in enumerate(["albums-light-sea", "home-light-sea", "details"]):
-        place(out, phone(LOOK / f"{name}.png", 250), 486 + i * 266, [44, 84, 124][i])
+        place(out, phone(LOOK / f"{name}.png", n(250)), n(486 + i * 266), n(44 + i * step), n(10))
+    return out
+
+
+def narrow():
+    """The same for a phone: the name above, and one screen in front of two others."""
+    out = Image.new("RGB", (1200, 1480), BACK)
+    draw = ImageDraw.Draw(out)
+    icon, name = Image.open(PICTURES / "icon.png").convert("RGBA").resize((150, 150), Image.LANCZOS), font(150)
+    wide = draw.textlength("Gallery", name)
+    x = round((1200 - 150 - 44 - wide) / 2)
+    out.paste(icon, (x, 84), icon)
+    draw.text((x + 194, 159), "Gallery", font=name, fill=INK, anchor="lm")
+    for i, line in enumerate(LINES):
+        draw.text((600, 292 + i * 72), line, font=font(56), fill=SOFT, anchor="ma")
+    for name, each, x, y in [("details", 440, 50, 600), ("albums-light-sea", 440, 710, 600), ("home-light-sea", 510, 345, 500)]:
+        place(out, phone(LOOK / f"{name}.png", each), x, y, 24)
+    return out
+
+
+def card():
+    """What other sites show beside a link to the page (Settings, Social preview): nothing see-through, under 1 MB."""
+    out = poster(1, 40)
     out.save(PICTURES / "card.png", optimize=True)
     if (PICTURES / "card.png").stat().st_size > 950_000:
         out.quantize(256, dither=Image.Dither.FLOYDSTEINBERG).save(PICTURES / "card.png", optimize=True)
@@ -115,7 +141,8 @@ if __name__ == "__main__":
     LOOK = pathlib.Path(sys.argv[1])
     PICTURES.mkdir(exist_ok=True)
     for what, make in {
-        # the PNG is for the profile page
+        "top": lambda: (save(poster(1.875, 58), "top.webp", 56), save(narrow(), "top-phone.webp", 44)),
+        # the PNG is for the profile page, the others for docs/index.html
         "screens": lambda: (row("screens.webp", [look(n) for n in TOP], 2400, 56, 36, 56), row("screens.png", [look(n) for n in TOP], 2400, 56, 36, 56), row("screens-phone.webp", [look(n) for n in TOP[:3]], 1200, 40, 26, 44)),
         "backup": lambda: (sheet("backup.webp", BACKUP, 3, 1600, 387, 110, 0, 34, 45), sheet("backup-phone.webp", BACKUP[1:], 2, 1080, 470, 48, 0, 36, 56)),
         "looks": lambda: (row("looks.webp", [look(n) for n in LOOKS], 1800, 44, 28, 45), row("looks-phone.webp", [look(n) for n in LOOKS[::2]], 1200, 40, 26, 44)),

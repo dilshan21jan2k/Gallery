@@ -1,11 +1,14 @@
 <div align="center">
 
-<img src="docs/pictures/icon.png" width="112" alt="">
+<!-- tools/page_photos.py says how the pictures are made -->
+<p>
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/pictures/top-phone.webp">
+  <img src="docs/pictures/top.webp" width="100%" alt="Gallery, for Pixel users who love Material You. Beside it three screens of the app: the albums, the start page with people, places and moments, and a photo of a lion with its details and the map">
+</picture>
+</p>
 
-# Gallery
-
-**The photo gallery for Pixel users who love Material You.**<br>
-Google Photos never felt like your gallery? This one is all about the photos on your phone:<br>
+**Google Photos never felt like your gallery?** This one is all about the photos on your phone:<br>
 albums you arrange yourself, locks, people and places, in the colors of your wallpaper.<br>
 Free and open source. No ads, no accounts, no tracking.
 
@@ -14,12 +17,6 @@ Free and open source. No ads, no accounts, no tracking.
 For your Pixel, and every other phone with Android 12 or newer (64-bit)
 
 [What it does](#what-it-does) · [Install](#install) · [Questions](#questions) · [Privacy](#privacy) · [What's new](CHANGELOG.md)
-
-<!-- tools/page_photos.py says how the pictures are made -->
-<picture>
-  <source media="(max-width: 700px)" srcset="docs/pictures/screens-phone.webp">
-  <img src="docs/pictures/screens.webp" width="100%" alt="Gallery: the start page with people, places and moments, all photos by day, the albums, a photo of a lion with its details and the map, and the albums in dark">
-</picture>
 
 </div>
 
