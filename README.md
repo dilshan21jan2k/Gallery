@@ -15,7 +15,7 @@ For your Pixel, and every other phone with Android 12 or newer (64-bit)
 
 [What it does](#what-it-does) · [Install](#install) · [Questions](#questions) · [Privacy](#privacy) · [What's new](CHANGELOG.md)
 
-<!-- The pictures are put together by tools/page_pictures.py, the moving ones by tools/page_films.py -->
+<!-- tools/page_photos.py says how the pictures are made -->
 <picture>
   <source media="(max-width: 700px)" srcset="docs/pictures/screens-phone.webp">
   <img src="docs/pictures/screens.webp" width="100%" alt="Gallery: the start page with people, places and moments, all photos by day, the albums, a photo of a lion with its details and the map, and the albums in dark">
