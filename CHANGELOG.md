@@ -1,5 +1,8 @@
 # What's new
 
+## 1.0.24
+- The More tab is calmer: favorites, Private, all kinds of photos, Clean up and Trash are ten equal cards in one shape, with more room between them.
+
 ## 1.0.23
 - Updates are simpler: "Check" looks for a new version, and you download and install it right there. The key for GitHub is gone.
 - "GitHub" in About opens the page of Gallery.

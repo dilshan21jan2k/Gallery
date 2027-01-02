@@ -1188,13 +1188,20 @@ class TouchTest {
         rule.runOnUiThread { m.tab = 3 }; idle()
         fun y(t: String) = rule.onNodeWithText(t).fetchSemanticsNode().boundsInRoot.top
         val map = rule.onNodeWithContentDescription("Map").fetchSemanticsNode().boundsInRoot
-        // its title looks like the one of the media types and stands above it; nothing is written on the map itself
-        val title = rule.onNodeWithText("Map").fetchSemanticsNode().boundsInRoot; val types = rule.onNodeWithText("Media types").fetchSemanticsNode().boundsInRoot
-        assertEquals(types.left, title.left, 1f); assertEquals(types.height, title.height, 1f); assertEquals(8f, map.top - title.bottom, 1f)
+        // its title stands above it; nothing is written on the map itself
+        val title = rule.onNodeWithText("Map").fetchSemanticsNode().boundsInRoot
+        assertEquals(8f, map.top - title.bottom, 1f)
         assertTrue("$map", map.bottom <= y("Backup is off") && map.height > 90)
-        val l = listOf("Favorites", "Clean up", "Media types", "Videos", "Selfies", "Panorama", "Map", "Backup is off").map(::y)
-        assertEquals(l.sorted(), l); assertEquals(y("Clean up"), y("Trash"), 1f); assertEquals(y("Favorites"), y("Private"), 1f)
-        assertEquals(y("Panorama"), y("Photo sphere"), 1f); assertTrue(rule.onAllNodesWithText("Tidy up").fetchSemanticsNodes().isEmpty())
+        // ten pieces of the same size in two columns, with the same gap between all of them
+        val cards = listOf("Favorites", "Private", "Videos", "Motion photos", "Selfies", "Portrait", "Panorama", "Photo sphere", "Clean up", "Trash").map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+        for ((i, c) in cards.withIndex()) {
+            assertEquals(cards[0].width, c.width, 1f); assertEquals(cards[0].height, c.height, 1f)
+            assertEquals(cards[i % 2].left, c.left, 1f)
+            if (i % 2 == 1) { assertEquals(cards[i - 1].top, c.top, 1f); assertEquals(7f, c.left - cards[i - 1].right, 1f) }
+            if (i > 1) assertEquals(7f, c.top - cards[i - 2].bottom, 1f)
+        }
+        assertTrue(cards.last().bottom < title.top && title.top < y("Backup is off"))
+        for (t in listOf("Media types", "Tidy up")) assertTrue(rule.onAllNodesWithText(t).fetchSemanticsNodes().isEmpty())
         // the real map can't run here
         rule.runOnUiThread { m.change { it.copy(online = false) } }; idle()
         rule.onNodeWithContentDescription("Map").performClick(); idle()

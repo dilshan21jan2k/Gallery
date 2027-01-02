@@ -19,8 +19,8 @@ android {
         applicationId = "com.surge.gallery"
         minSdk = 31
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.0.23"
+        versionCode = 27
+        versionName = "1.0.24"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // another server for trying things out: -Ptiles=http://10.0.2.2:8000
         buildConfigField("String", "TILES", "\"${providers.gradleProperty("tiles").getOrElse("https://tiles.openfreemap.org")}\"")

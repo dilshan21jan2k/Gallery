@@ -574,63 +574,51 @@ private fun More(m: Model) {
     val sim = m.info.spare
     BoxWithConstraints(Modifier.fillMaxSize().footRoom().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = DOCK + 6.dp)) {
         val big = LocalDensity.current.fontScale.coerceIn(1f, 2f)
-        val gap = 10.dp
-        // cards with the icon above the words need this much; otherwise it goes next to them
-        val tall = 28.dp + 27.dp + 8.dp + 40.dp * big
-        val low = 24.dp + 37.dp * big
-        val four = @Composable { h: Dp ->
-            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                Row(Modifier.height(h), Arrangement.spacedBy(gap)) {
-                    Card(Ic.Favorite, "Favorites", much(sums?.first), h < tall) { m.open(Page.Photos(m, "fav")) }
-                    Card(Ic.ShieldLock, "Private", if (priv > 0) count(priv, "album") else "Encrypted", h < tall) { m.enter() }
+        // one card, cut through into two columns with five rows, all pieces the same size: only its own corners are really round
+        val cut = 7.dp
+        val rows = kinds.size / 2 + 2
+        fun high(h: Dp) = h * rows + cut * (rows - 1)
+        val cards = @Composable { h: Dp ->
+            Column(verticalArrangement = Arrangement.spacedBy(cut)) {
+                Row(Modifier.height(h), Arrangement.spacedBy(cut)) {
+                    Piece(Ic.Favorite, "Favorites", much(sums?.first), a = true) { m.open(Page.Photos(m, "fav")) }
+                    Piece(Ic.ShieldLock, "Private", if (priv > 0) count(priv, "album") else "Encrypted", b = true) { m.enter() }
                 }
-                Row(Modifier.height(h), Arrangement.spacedBy(gap)) {
-                    Card(Ic.CleaningServices, "Clean up", when { sim == null -> "Still looking"; sim == 0 -> "All clean"; else -> count(sim, "similar shot") }, h < tall) { m.open(Page.Clean()) }
-                    Card(Ic.Delete, "Trash", count(m.lib?.trashed?.size ?: 0, "item"), h < tall) { m.open(Page.Photos(m, "trash")) }
+                for (row in kinds.indices.chunked(2)) Row(Modifier.height(h), Arrangement.spacedBy(cut)) {
+                    for (i in row) Piece(kinds[i].icon, kinds[i].title, much(sums?.second?.get(i))) { m.open(Page.Photos(m, kinds[i].what)) }
+                }
+                Row(Modifier.height(h), Arrangement.spacedBy(cut)) {
+                    Piece(Ic.CleaningServices, "Clean up", when { sim == null -> "Still looking"; sim == 0 -> "All clean"; else -> count(sim, "similar shot") }, d = true) { m.open(Page.Clean()) }
+                    Piece(Ic.Delete, "Trash", count(m.lib?.trashed?.size ?: 0, "item"), c = true) { m.open(Page.Photos(m, "trash")) }
                 }
             }
         }
-        // the titles of the media types and of the map, with the room around them
+        // the title of the map, with the room around it
         val head = 21.dp * big + 22.dp
-        val title = @Composable { t: String, top: Dp -> Text(t, Modifier.padding(start = 6.dp, top = top, bottom = 8.dp).height(21.dp * big), scheme.onSurface, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight(600), maxLines = 1) }
+        val title = @Composable { top: Dp -> Text("Map", Modifier.padding(start = 6.dp, top = top, bottom = 8.dp).height(21.dp * big), scheme.onSurface, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight(600), maxLines = 1) }
         // the words about the backup at the end
         val foot = 36.dp * big + 22.dp
-        // one card, cut through into two columns with three rows: only its own corners are really round
-        val cut = 3.dp
-        val rows = kinds.size / 2
-        val types = @Composable { h: Dp ->
-            Column(verticalArrangement = Arrangement.spacedBy(cut)) {
-                for ((r, row) in kinds.indices.chunked(2).withIndex()) Row(Modifier.height(h), Arrangement.spacedBy(cut)) {
-                    for ((c, i) in row.withIndex()) Piece(kinds[i], much(sums?.second?.get(i)), r == 0 && c == 0, r == 0 && c == 1, r == rows - 1 && c == 1, r == rows - 1 && c == 0) { m.open(Page.Photos(m, kinds[i].what)) }
-                }
-            }
-        }
-        fun high(h: Dp) = h * rows + cut * (rows - 1)
-        // a row as high as it looks best, and as low as it may get
-        val up = 22.dp + 36.dp * big
+        // a piece as high as it looks best, and as low as it may get
+        val up = 46.dp + 36.dp * big
         val side = 10.dp + 36.dp * big
         if (maxWidth > maxHeight * 1.2f) {
-            // on its side: the cards on the left, the map with the rest below it on the right
-            val s = ((maxHeight * .5f - head - cut * (rows - 1)) / rows).coerceIn(side, up)
-            val need = (low - 5.dp) * 2 + gap + head + high(s)
+            // on its side: the card on the left, the map with the rest below it on the right
+            val need = high(side)
             val full = maxOf(need, maxHeight)
-            Row(Modifier.fillMaxSize().then(if (need > maxHeight) Modifier.verticalScroll(rememberScrollState()).height(need) else Modifier), Arrangement.spacedBy(gap)) {
-                Column(Modifier.weight(1.3f)) { four((full - head - high(s) - gap) / 2); title("Media types", 14.dp); types(s) }
-                Column(Modifier.weight(1f)) { title("Map", 0.dp); MapCard(m, spots, Modifier.weight(1f).fillMaxWidth()); BackupWords(m, Modifier.height(foot)) }
+            Row(Modifier.fillMaxSize().then(if (need > maxHeight) Modifier.verticalScroll(rememberScrollState()).height(need) else Modifier), Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1.3f)) { cards((full - cut * (rows - 1)) / rows) }
+                Column(Modifier.weight(1f)) { title(0.dp); MapCard(m, spots, Modifier.weight(1f).fillMaxWidth()); BackupWords(m, Modifier.height(foot)) }
             }
         } else {
-            val free = maxHeight - gap - head * 2 - foot
-            // the map gets what the cards leave; when that is too little they get lower
-            val s = if (free - high(up) - low * 2 >= 120.dp) up else side
-            val h = if (free - high(s) - tall * 2 >= 130.dp) tall else low
-            val map = free - high(s) - h * 2
+            // the map gets what the card leaves; when that is too little the pieces get lower
+            val free = maxHeight - head - foot
+            val h = ((free - 130.dp - cut * (rows - 1)) / rows).coerceIn(side, up)
+            val map = free - high(h)
             // only with very large text or on a very small phone it can't fit, and has to scroll all the same
             val tight = map < 64.dp
             Column(Modifier.fillMaxSize().then(if (tight) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
-                four(h)
-                title("Media types", 14.dp)
-                types(s)
-                title("Map", 14.dp)
+                cards(h)
+                title(14.dp)
                 MapCard(m, spots, Modifier.height(if (tight) 130.dp else map))
                 BackupWords(m, Modifier.height(foot))
             }
@@ -645,41 +633,20 @@ private fun Words(title: String, sub: String, size: Float, modifier: Modifier) =
     Text(sub, color = scheme.onSurfaceVariant, fontSize = (size * .55f + 4.9f).sp, lineHeight = (size * .55f + 8.9f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** [flat] has the icon next to the words instead of above them. */
+/** One of the pieces of the card on the More tab. Its corners are round where the card's are: at the top left [a], top right [b], bottom right [c] or bottom left [d]. */
 @Composable
-fun RowScope.Card(icon: Icon, title: String, sub: String, flat: Boolean = false, click: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val down by source.collectIsPressed()
-    val r by animateDpAsState(if (down) 16.dp else 28.dp, label = "card")
-    Box(
-        Modifier.weight(1f).fillMaxHeight().then(if (flat) Modifier else Modifier.heightIn(min = 103.dp)).clip(RoundedCornerShape(r)).background(scheme.surfaceContainer)
-            .clickable(source, androidx.compose.material3.ripple(), onClick = click), propagateMinConstraints = true
-    ) {
-        if (flat) Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 8.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
-            Sym(icon, true, 25.dp, scheme.primary)
-            Words(title, sub, 15.5f, Modifier.weight(1f))
-        } else Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.SpaceBetween) {
-            Sym(icon, true, 27.dp, scheme.primary)
-            Words(title, sub, 17f, Modifier.padding(top = 8.dp))
-        }
-    }
-}
-
-/** One of the pieces of the card with the media types. Its corners are round where the card's are: at the top left [a], top right [b], bottom right [c] or bottom left [d]. */
-@Composable
-private fun RowScope.Piece(k: Shelfful, sub: String, a: Boolean, b: Boolean, c: Boolean, d: Boolean, click: () -> Unit) {
+private fun RowScope.Piece(icon: Icon, title: String, sub: String, a: Boolean = false, b: Boolean = false, c: Boolean = false, d: Boolean = false, click: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val down by source.collectIsPressed()
     val small by animateDpAsState(if (down) 18.dp else 6.dp, label = "piece")
-    val big = 28.dp
     val large = LocalDensity.current.fontScale > 1.15f
-    fun r(on: Boolean) = if (on) big else small
+    fun r(on: Boolean) = if (on) 28.dp else small
     Row(
         Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(r(a), r(b), r(c), r(d))).background(scheme.surfaceContainer).clickable(source, androidx.compose.material3.ripple(), onClick = click).padding(start = if (large) 13.dp else 18.dp, end = if (large) 5.dp else 8.dp),
         Arrangement.spacedBy(if (large) 9.dp else 14.dp), Alignment.CenterVertically
     ) {
-        Sym(k.icon, true, 24.dp, scheme.primary)
-        Words(k.title, sub, 15f, Modifier.weight(1f))
+        Sym(icon, true, 25.dp, scheme.primary)
+        Words(title, sub, 15.5f, Modifier.weight(1f))
     }
 }
 
