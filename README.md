@@ -114,6 +114,12 @@ The work of others that Gallery is built on is listed in the app, with the licen
 
 Gallery is free software under the [GNU General Public License 3](LICENSE): you may use, study, change and share it, and what you make out of it has to stay just as free. The portrait of its creator is not part of that and may not be reused. The work of others in it keeps its own licenses.
 
+You may also publish your own version together with Google's library for signing in to Google Drive, which isn't open source:
+
+> **Additional permission under GNU GPL version 3 section 7**
+>
+> If you modify this Program, or any covered work, by linking or combining it with the Google Play services client libraries (or a modified version of those libraries), containing parts covered by the terms of the Android Software Development Kit License, the licensors of this Program grant you additional permission to convey the resulting work.
+
 ---
 
 <sub>The Android robot is reproduced from work created and shared by Google and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/). The people and places in the pictures are drawn.</sub>

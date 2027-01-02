@@ -1,3 +1,6 @@
+// Gallery is under the GPL-3.0, with an additional permission for the Google Play services libraries used here.
+// Its words are in the README, under License.
+
 package com.surge.gallery.data
 
 import android.accounts.Account
